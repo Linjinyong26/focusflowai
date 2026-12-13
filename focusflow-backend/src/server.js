@@ -42,6 +42,7 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'NOT_FOUND' }));
 app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: 'SERVER_ERROR' }); });
 
 (async () => {
+  if (useMongo && process.env.ADMIN_PASSWORD === 'ChangeMe123') { console.error('正式環境請先在環境變數把 ADMIN_PASSWORD 改成自己的強密碼（不能使用範例密碼）'); process.exit(1); }
   if (useMongo) await mongoose.connect(process.env.MONGODB_URI);
   else console.log('使用本機檔案資料庫：data/focusflow.json');
   const { ADMIN_EMAIL: e, ADMIN_PASSWORD: p } = process.env;

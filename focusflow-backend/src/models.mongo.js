@@ -58,6 +58,8 @@ const Feedback = mongoose.model('Feedback', new Schema({
   status: { type: String, enum: ['pending', 'processing', 'resolved', 'closed'], default: 'pending' }, note: { type: String, default: '' },
 }, { timestamps: true }));
 
+const File = mongoose.model('File', new Schema({ kind: String, type: String, size: Number, data: String }, { timestamps: true }));   // 頭像與回報截圖（base64），避免依賴主機硬碟
+
 const UsageLog = mongoose.model('UsageLog', new Schema({ type: String, user: { type: Schema.Types.ObjectId, ref: 'User' }, course: Schema.Types.ObjectId }, { timestamps: true }).index({ type: 1, createdAt: -1 }));
 
-module.exports = { User, Course, Enrollment, Video, Segment, Question, Faq, Notification, Feedback, UsageLog };
+module.exports = { User, Course, Enrollment, Video, Segment, Question, Faq, Notification, Feedback, UsageLog, File };

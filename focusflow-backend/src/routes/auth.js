@@ -74,12 +74,12 @@ router.post('/change-password', auth, wrap(async (req, res) => {
 router.put('/me/avatar', auth, wrap(async (req, res) => {
   const { type, data } = req.body || {}, buf = files.decodeImage(type, data, 1024 * 1024);
   if (!buf) return res.status(400).json({ error: 'INVALID_IMAGE' });
-  if (req.user.avatarFile) files.remove(req.user.avatarFile);
-  req.user.avatarFile = files.save('avatars', buf, files.TYPES[type]); req.user.avatarType = type; await req.user.save();
+  if (req.user.avatarFile) await files.remove(req.user.avatarFile);
+  req.user.avatarFile = await files.save('avatar', buf, type); req.user.avatarType = type; await req.user.save();
   res.json({ user: pub(req.user) });
 }));
 router.get('/me/avatar', auth, wrap(async (req, res) => {
-  const buf = req.user.avatarFile && files.read(req.user.avatarFile);
+  const buf = await files.read(req.user.avatarFile);
   if (!buf) return res.status(404).json({ error: 'NOT_FOUND' });
   res.set('Cache-Control', 'private, no-store'); res.type(req.user.avatarType).send(buf);
 }));

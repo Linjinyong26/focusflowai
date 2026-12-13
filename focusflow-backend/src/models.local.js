@@ -6,6 +6,7 @@ module.exports = {
   Video: model('Video', { defaults: { status: 'queued' } }),
   Segment: model('Segment', { defaults: { embedding: [] } }),
   Question: model('Question'),
+  File: model('File'),
   Faq: model('Faq', { unique: [['course', 'key']] }),
   Notification: model('Notification', { defaults: { read: false, type: 'system', urgent: false } }),
   Feedback: model('Feedback', { defaults: { status: 'pending', note: '', attachments: [] }, refs: { user: 'User' } }),

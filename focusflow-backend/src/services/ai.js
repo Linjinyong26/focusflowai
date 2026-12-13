@@ -11,7 +11,7 @@ async function gem(model, method, body) {
   return r.json();
 }
 async function embed(text) {
-  const j = await gem(process.env.GEMINI_EMBED_MODEL || 'gemini-embedding-001', 'embedContent', { content: { parts: [{ text }] } });
+  const j = await gem(process.env.GEMINI_EMBED_MODEL || 'gemini-embedding-001', 'embedContent', { content: { parts: [{ text }] }, ...(process.env.EMBED_DIMS ? { outputDimensionality: +process.env.EMBED_DIMS } : {}) });
   return j.embedding.values;
 }
 async function embedMany(texts) {
