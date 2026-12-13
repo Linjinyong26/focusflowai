@@ -181,18 +181,33 @@ const ytId = (u) => { const m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/
 function playSrc(vid, start) { const cv = S.cv; if (!cv.videos.find((v) => v._id === vid)) { toast('此影片已下架，無法播放', true); return; } cv.cur = vid; cv.start = start; show(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 function pickVideo(vid) { S.cv.cur = vid; S.cv.start = 0; show(); }
 function newChat() { S.cv.msgs = []; show(); }
+const SUGGEST = ['這支影片的重點是什麼？', '請用白話解釋影片中的核心概念', '有哪些名詞需要特別記住？'];
+function toggleQa() { const cv = S.cv; cv.qaOpen = cv.qaOpen === false; show(); }
 PAGES.course = async () => {
   const cv = S.cv; if (!cv) return PAGES.courses();
-  const cur = cv.videos.find((v) => v._id === cv.cur), id = cur && ytId(cur.youtubeUrl);
-  const player = cur ? (id ? `<iframe class="player" src="https://www.youtube.com/embed/${id}?start=${Math.floor(cv.start)}&autoplay=${cv.start ? 1 : 0}&rel=0" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>` : '<div class="card mu">這支影片沒有提供播放連結，請依來源片段的時間點自行對照影片。</div>') : '<div class="card mu">這門課還沒有處理完成的影片。</div>';
-  const msgs = cv.msgs.map((m, i) => `<div class="q" style="background:var(--soft)"><b>你：</b>${esc(m.q)}</div>` + (m.pending ? '<div class="mu">AI 正在搜尋課程片段並整理答案…（約 10 到 20 秒，請不要重複送出）</div>'
-    : m.err ? `<div class="q er">${esc(msg(m.err))} <button onclick="retryQ(${i})">重新嘗試</button></div>`
-    : `${m.r.status === 'general' ? '<div class="mu wa">⚠ 課程影片中找不到相關內容，以下是 AI 的一般知識回答，不是老師教學的內容，請自行查證。</div>' : ''}<div class="q ${m.r.status === 'answered' ? '' : 'wa'}">${esc(m.r.answer)}</div>${m.r.cached ? '<span class="b">常見問題快取</span>' : ''}
-      ${m.r.sources.length ? '<div class="mu">參考課程片段（點選可跳到影片對應時間）</div>' : ''}${m.r.sources.map((s) => `<button class="cite" onclick="playSrc('${s.video}',${Math.floor(s.start)})"><b>${esc(s.title || '影片')}</b> ${fmt(s.start)}–${fmt(s.end)}<div class="mu">${esc(s.text)}</div></button>`).join('')}`)).join('');
-  return `<div class="row"><button onclick="go('courses')">← 返回</button><b>${esc(cv.name)}</b></div>
-  <div class="course"><div>${player}<div class="card" style="margin-top:12px"><h2>AI 問答</h2><div class="row" style="margin-top:0"><button onclick="newChat()">新對話</button><span class="mu">每則問題最多 50 字・${cv.remaining === undefined ? '' : cv.remaining === null ? '提問次數不限' : `今日剩餘 ${cv.remaining} 次`}</span></div>
-    ${msgs || '<div class="mu">針對這門課的影片內容提問，AI 只會根據這門課回答。</div>'}<div class="row"><input type="text" id="q" maxlength="50" class="sp" placeholder="輸入問題（Enter 送出）" onkeydown="if(event.key==='Enter')ask()"><button class="p" ${cv.busy ? 'disabled' : ''} onclick="ask()">送出</button></div></div></div>
-  <div class="card"><h2>影片清單</h2><div class="vl">${cv.videos.map((v) => `<button class="${v._id === cv.cur ? 'on' : ''}" onclick="pickVideo('${v._id}')">${esc(v.title)}</button>`).join('') || '<div class="mu">尚無影片</div>'}</div></div></div>`;
+  const cur = cv.videos.find((v) => v._id === cv.cur), id = cur && ytId(cur.youtubeUrl), open = cv.qaOpen !== false;
+  const player = cur ? (id ? `<iframe class="player" src="https://www.youtube.com/embed/${id}?start=${Math.floor(cv.start)}&autoplay=${cv.start ? 1 : 0}&rel=0" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>` : '<div class="cp-note">這支影片沒有提供播放連結，請依來源片段的時間點自行對照影片。</div>') : '<div class="cp-note">這門課還沒有處理完成的影片。</div>';
+  const msgs = cv.msgs.map((m, i) => `<div class="cp-u">${esc(m.q)}</div>` + (m.pending ? '<div class="cp-a"><div class="cp-typing" role="status" aria-label="AI 正在回答"><i></i><i></i><i></i></div><div class="cp-hint">AI 正在搜尋課程片段並整理答案…（約 10 到 20 秒，請不要重複送出）</div></div>'
+    : m.err ? `<div class="cp-a cp-err">${esc(msg(m.err))} <button class="cp-ghost" onclick="retryQ(${i})">重新嘗試</button></div>`
+    : `<div class="cp-a">${m.r.status === 'general' ? '<div class="cp-warn">課程影片中找不到相關內容，以下是 AI 的一般知識回答，不是老師教學的內容，請自行查證。</div>' : ''}<div class="cp-ans ${m.r.status === 'answered' ? '' : 'weak'}">${esc(m.r.answer)}</div>${m.r.cached ? '<span class="cp-tag">常見問題快取</span>' : ''}
+      ${m.r.sources.length ? '<div class="cp-hint">參考課程片段，點選可跳到影片對應時間</div>' : ''}${m.r.sources.map((s) => `<button class="cp-src" onclick="playSrc('${s.video}',${Math.floor(s.start)})"><span class="tm">${fmt(s.start)}–${fmt(s.end)}</span><span class="tt">${esc(s.title || '影片')}</span><span class="tx">${esc(s.text)}</span></button>`).join('')}</div>`)).join('');
+  const empty = `<div class="cp-empty"><h3>從這裡開始提問</h3><p>針對這門課的影片內容提問，AI 只會根據這門課回答。</p>${SUGGEST.map((q, i) => `<button class="cp-sug" ${cv.busy ? 'disabled' : ''} onclick="askText(SUGGEST[${i}])">${esc(q)}</button>`).join('')}</div>`;
+  const left = cv.remaining === undefined ? '' : cv.remaining === null ? '提問次數不限' : `今日剩餘 ${cv.remaining} 次`;
+  return `<div class="cp">
+  <div class="cp-head"><button class="cp-ghost" onclick="go('courses')">← 返回課程</button><h1>${esc(cv.name)}</h1></div>
+  <div class="cp-grid">
+    <div class="cp-main">${player}
+      ${cur ? `<h2 class="cp-vt">${esc(cur.title)}</h2>` : ''}
+      <h3 class="cp-sec">章節時間軸</h3>
+      <ol class="cp-tl">${cv.videos.map((v, i) => `<li class="${v._id === cv.cur ? 'is-cur' : ''}"><button onclick="pickVideo('${v._id}')"><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t">${esc(v.title)}</span></button></li>`).join('') || '<li class="cp-hint">尚無影片</li>'}</ol>
+    </div>
+    <div class="cp-qa ${open ? '' : 'shut'}">
+      <div class="cp-qa-h"><div><h2>AI 問答</h2><span class="cp-hint">每則最多 50 字${left ? '・' + left : ''}</span></div>
+        <div class="acts"><button class="cp-ghost" onclick="newChat()">新對話</button><button class="cp-ghost cp-tg" onclick="toggleQa()" aria-expanded="${open}">${open ? '收合' : '展開'}</button></div></div>
+      <div class="cp-qa-b"><div class="cp-scroll"><div class="cp-msgs">${msgs || empty}</div></div>
+        <div class="cp-in"><input type="text" id="q" maxlength="50" placeholder="輸入問題，按 Enter 送出" onkeydown="if(event.key==='Enter')ask()"><button class="cp-send" ${cv.busy ? 'disabled' : ''} onclick="ask()">送出</button></div></div>
+    </div>
+  </div></div>`;
 };
 function ask() { askText(val('q').trim()); }
 function retryQ(i) { const q = S.cv.msgs[i].q; S.cv.msgs.splice(i, 1); askText(q); }
