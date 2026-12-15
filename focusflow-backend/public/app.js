@@ -1,6 +1,21 @@
 'use strict';
 /* ========== 基礎工具 ========== */
 const $ = (s) => document.querySelector(s);
+const ICON = {
+  logo: '<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1e3a5f"/><path d="M11 9h11M11 16h8M11 23h5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="23.5" cy="21.5" r="3.2" fill="#f28c38"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7.5 2 7.5H4S6 15 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+  play: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  ft: {
+    qa: '<path d="M5 6h14v9H9l-4 3z"/><path d="M9 10h6"/>',
+    time: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+    shield: '<path d="M12 4l7 3v5c0 4.5-3 7.5-7 8-4-.5-7-3.5-7-8V7z"/><path d="M9 12l2 2 4-4"/>',
+    teach: '<path d="M4 7l8-3 8 3-8 3z"/><path d="M7 10v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5"/>',
+    chart: '<path d="M5 19V9M12 19V5M19 19v-7"/>',
+    bell: '<path d="M6 9a6 6 0 1 1 12 0c0 6 2 7.5 2 7.5H4S6 15 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  },
+};
+const ftIcon = (k) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON.ft[k]}</svg>`;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
 const val = (id) => { const e = document.getElementById(id); return e ? e.value : ''; };
@@ -24,8 +39,9 @@ const ERR = {
   INVALID_IMAGE: '圖片格式不符（限 JPEG、PNG、WebP，且大小需在限制內）', INVALID_ATTACHMENT: '附件格式不符（限 JPEG、PNG、WebP，單張 10 MB 內）', TOO_MANY_ATTACHMENTS: '附件最多 3 張', INVALID_OWNER: '請選擇授課教師',
 };
 const msg = (e) => ERR[e] || (typeof e === 'string' && !/^[A-Z_]+$/.test(e) ? e : '操作失敗，請稍後再試');
-const S = { token: ls.get('ff_token'), user: null, cfg: {}, page: null, params: {}, avatar: null, unread: 0, mode: 'login', loginRole: 'student', rv: 0, cv: null, notif: null };
+const S = { token: ls.get('ff_token'), user: null, cfg: {}, page: null, params: {}, avatar: null, unread: 0, mode: 'home', loginRole: 'student', rv: 0, cv: null, notif: null };
 const ADMIN_PATH = location.pathname.replace(/\/$/, '') === '/admin';
+if (ADMIN_PATH) S.mode = 'login';
 
 async function raw(path, method = 'GET', body) {
   try { return await fetch('/api' + path, { method, headers: { 'Content-Type': 'application/json', ...(S.token ? { Authorization: 'Bearer ' + S.token } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); }
@@ -41,9 +57,14 @@ async function api(path, method, body) {
   return j;
 }
 async function blobUrl(path) { const r = await raw(path); if (!r.ok) throw 'NOT_FOUND'; return URL.createObjectURL(await r.blob()); }
-async function act(fn) { try { await fn(); } catch (e) { toast(msg(e), true); } }
+async function act(fn) {
+  const b = document.activeElement && document.activeElement.tagName === 'BUTTON' && !document.activeElement.disabled ? document.activeElement : null;
+  if (b) { b.classList.add('is-loading'); b.setAttribute('aria-busy', 'true'); }
+  try { await fn(); } catch (e) { toast(msg(e), true); }
+  finally { if (b && b.isConnected) { b.classList.remove('is-loading'); b.removeAttribute('aria-busy'); } }
+}
 let toastT;
-function toast(t, bad) { $('#toast').innerHTML = `<div class="${bad ? 'bad' : ''}">${esc(t)}</div>`; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').innerHTML = ''; }, 3600); }
+function toast(t, bad) { $('#toast').innerHTML = `<div class="${bad ? 'bad' : 'good'}" role="status">${esc(t)}</div>`; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').innerHTML = ''; }, 3600); }
 function modal(title, html) { $('#modal').innerHTML = `<div class="ov" onmousedown="if(event.target===this)closeModal()"><div class="dlg"><h2>${title}</h2>${html}</div></div>`; }
 function closeModal() { $('#modal').innerHTML = ''; }
 function confirmBox(text, onYes) { window.__yes = onYes; modal('請確認', `<p>${text}</p><div class="row"><button class="p d" onclick="closeModal();window.__yes()">確認</button><button onclick="closeModal()">取消</button></div>`); }
@@ -52,7 +73,8 @@ async function loadAvatar() { S.avatar = null; if (S.user?.hasAvatar) try { S.av
 
 /* ========== 登入、註冊、忘記密碼 ========== */
 function authView() {
-  const box = (t, body) => `<div class="auth"><div class="card"><div class="brand" style="font-size:20px">🎯 FocusFlow AI</div><h2>${t}</h2>${body}<div id="note" class="er mu"></div></div></div>`;
+  const box = (t, body) => `<div class="auth-wrap"><div class="auth"><div class="card"><div class="brand brand-lg">${ICON.logo}<span>FocusFlow AI</span></div><h2>${t}</h2>${body}<div id="note" class="er mu"></div></div>${ADMIN_PATH ? '' : `<button class="link auth-back" onclick="S.mode='home';render()">← 回到首頁</button>`}</div></div>`;
+  if (S.mode === 'home' && !ADMIN_PATH) return landingView();
   if (S.mode === 'register') return box('學生註冊', `<label>姓名</label><input type="text" id="nm"><label>Email</label><input type="email" id="em"><label>密碼（至少 8 碼，含英文與數字）</label><input type="password" id="pw"><label>再輸入一次密碼</label><input type="password" id="pw2" onkeydown="if(event.key==='Enter')doRegister()"><div class="row"><button class="p" onclick="doRegister()">建立帳號</button><button onclick="S.mode='login';render()">返回登入</button></div><div class="mu">教師與管理員帳號不開放自行註冊，需由系統管理員建立。</div>`);
   if (S.mode === 'forgot') {
     const two = S.fStep === 2;
@@ -70,7 +92,7 @@ function doRegister() { act(async () => { if (val('pw') !== val('pw2')) throw '�
 function doForgot() { act(async () => { S.fEmail = val('em').trim(); await api('/auth/forgot-password', 'POST', { email: S.fEmail }); S.fStep = 2; S.fSent = Date.now(); render(); }); }
 function resend() { act(async () => { if (Date.now() - S.fSent < 60000) throw '兩次寄送需間隔 1 分鐘，請稍候'; await api('/auth/forgot-password', 'POST', { email: S.fEmail }); S.fSent = Date.now(); toast('已重新寄送'); }); }
 function doReset() { act(async () => { if (val('pw') !== val('pw2')) throw '兩次輸入的密碼不一致'; await api('/auth/reset-password', 'POST', { email: S.fEmail, code: val('code'), newPassword: val('pw') }); S.mode = 'login'; S.fStep = 1; render(); toast('密碼已重設，請用新密碼登入'); }); }
-function logout(silent) { S.token = null; S.user = null; S.avatar = null; S.page = null; S.cv = null; S.mode = 'login'; ls.set('ff_token', null); render(); if (silent === true) toast('登入已失效，請重新登入', true); }
+function logout(silent) { S.token = null; S.user = null; S.avatar = null; S.page = null; S.cv = null; S.mode = ADMIN_PATH ? 'login' : 'home'; ls.set('ff_token', null); render(); if (silent === true) toast('登入已失效，請重新登入', true); }
 
 /* ========== 外框：側邊欄、鈴鐺、頁面切換 ========== */
 const NAV = {
@@ -86,13 +108,13 @@ async function start() {
 }
 function go(page, params) { S.page = page; S.params = params || {}; closeModal(); if (S.notif) S.notif.open = false; render(); }
 function render() {
-  if (!S.user) { $('#root').innerHTML = authView(); return; }
+  if (!S.user) { $('#root').innerHTML = authView(); afterRender(); return; }
   const u = S.user, locked = u.mustChange, nav = (NAV[u.role] || []);
-  $('#root').innerHTML = `<div class="app"><aside><div class="brand">🎯 FocusFlow AI</div><div class="nav">${nav.map(([k, n]) => `<button class="${S.page === k ? 'on' : ''}" ${locked ? 'disabled' : ''} onclick="go('${k}')">${n}</button>`).join('')}</div>
+  $('#root').innerHTML = `<div class="app"><aside><div class="brand">${ICON.logo}<span>FocusFlow AI</span></div><div class="nav">${nav.map(([k, n]) => `<button class="${S.page === k ? 'on' : ''}" ${locked ? 'disabled' : ''} onclick="go('${k}')">${n}</button>`).join('')}</div>
     <div class="side-extra">${u.role !== 'admin' ? `<button style="width:100%;margin-bottom:6px" onclick="reportModal()">回報問題</button>${S.cfg.feedbackUrl ? `<a href="${esc(S.cfg.feedbackUrl)}" target="_blank" rel="noopener"><button style="width:100%;margin-bottom:6px">意見回饋</button></a>` : ''}` : ''}</div>
     <div class="me" onclick="${locked ? '' : "go('profile')"}">${avatarHtml()}<div style="min-width:0"><b>${esc(u.name)}</b><span class="mu">${ROLE[u.role]}</span></div></div>
     <button style="margin-top:6px" onclick="logout()">登出</button></aside>
-    <div class="main"><div class="top"><b id="ptitle"></b><div class="row" style="margin:0"><div class="bell"><button onclick="toggleBell()" ${locked ? 'disabled' : ''}>🔔${S.unread ? `<span class="dot">${S.unread > 99 ? '99+' : S.unread}</span>` : ''}</button><div id="panel"></div></div><span onclick="${locked ? '' : "go('profile')"}" style="cursor:pointer">${avatarHtml()}</span></div></div>
+    <div class="main"><div class="top"><b id="ptitle"></b><div class="row" style="margin:0"><div class="bell"><button onclick="toggleBell()" ${locked ? 'disabled' : ''} aria-label="通知">${ICON.bell}${S.unread ? `<span class="dot">${S.unread > 99 ? '99+' : S.unread}</span>` : ''}</button><div id="panel"></div></div><span onclick="${locked ? '' : "go('profile')"}" style="cursor:pointer">${avatarHtml()}</span></div></div>
     <div class="page" id="page">載入中…</div></div></div>`;
   if (S.notif && S.notif.open) drawPanel();
   show();
@@ -113,7 +135,7 @@ async function loadNotifs(first) {
   const r = await api('/notifications?limit=15' + (!first && n.next ? '&before=' + encodeURIComponent(new Date(n.next).toISOString()) : ''));
   n.items = first ? r.items : n.items.concat(r.items); n.next = r.nextCursor; S.unread = r.unread; n.loading = false; drawPanel(); updateDot();
 }
-function updateDot() { const b = document.querySelector('.bell > button'); if (b) b.innerHTML = '🔔' + (S.unread ? `<span class="dot">${S.unread > 99 ? '99+' : S.unread}</span>` : ''); }
+function updateDot() { const b = document.querySelector('.bell > button'); if (b) b.innerHTML = ICON.bell + (S.unread ? `<span class="dot">${S.unread > 99 ? '99+' : S.unread}</span>` : ''); }
 function drawPanel() {
   const n = S.notif, el = $('#panel'); if (!el) return; if (!n || !n.open) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="panel"><div class="row" style="margin-top:0"><b>通知</b><span class="sp"></span><button class="link" onclick="readAll()">全部標為已讀</button></div>
@@ -332,6 +354,85 @@ PAGES.ausage = async () => {
   return `<div class="grid">${Object.entries(UT).map(([k, n]) => stat('本月' + n + '次數', u.month[k] || 0)).join('')}</div>
   <div class="card tw"><h2>事件紀錄（最近 50 筆）</h2><table><tr><th>事件</th><th>使用者</th><th>課程</th><th>時間</th></tr>${u.recent.map((e) => `<tr><td>${UT[e.type] || esc(e.type)}</td><td>${esc(e.user ? e.user.name : '—')}</td><td>${esc(e.course || '—')}</td><td>${fdt(e.at)}</td></tr>`).join('') || '<tr><td colspan="4" class="mu">尚無事件</td></tr>'}</table></div>`;
 };
+
+
+/* ========== 首頁（未登入） ========== */
+function landingView() {
+  const ft = [
+    ['qa', '用問的找答案', '用一句話提問，AI 直接從課程影片的逐字稿裡找出答案，不必拖拉進度條。'],
+    ['time', '時間點精準回溯', '每個答案都附上來源片段與起訖時間，點一下就跳到影片對應的位置。'],
+    ['shield', '有依據才回答', '找不到教材依據時，系統會明確告知「資料不足」，不會硬編答案。'],
+    ['teach', '教師輕鬆管理', '上傳影片與逐字稿、管理修課名單，教學內容自動整理成可檢索的片段。'],
+    ['chart', '學習與提問紀錄', '學生看得到自己的提問與命中率，教師掌握全班常問的問題。'],
+    ['bell', '通知與問題回報', '課程公告即時通知，遇到問題可直接附上截圖回報給管理員。'],
+  ];
+  const faq = [
+    ['AI 的答案是從哪裡來的？', '只根據老師上傳的課程影片逐字稿。每個答案都會列出來源片段與時間點，方便你回到影片核對。'],
+    ['如果課程裡沒有提到，會怎麼回答？', '系統會回覆「資料不足以回答」，而不是自行編造內容，讓你知道這個問題需要詢問老師。'],
+    ['每天可以問幾個問題？', '預設每位學生每天 5 次，每則問題最多 50 字，網頁與 LINE 合併計算。'],
+    ['老師要怎麼加入教學影片？', '教師在後台貼上 YouTube 連結與逐字稿，系統會自動切成片段並建立索引。'],
+  ];
+  return `<div class="lp">
+  <header class="lp-nav" id="lpnav"><div class="lp-w lp-navin">
+    <a class="brand" href="/" onclick="S.mode='home';render();return false">${ICON.logo}<span>FocusFlow AI</span></a>
+    <nav class="lp-links" id="lplinks"><a href="#features" onclick="lpClose()">功能特色</a><a href="#how" onclick="lpClose()">使用流程</a><a href="#faq" onclick="lpClose()">常見問題</a></nav>
+    <div class="lp-cta"><button class="lp-btn ghost" onclick="lpGo('login')">登入</button><button class="lp-btn solid" onclick="lpGo('register')">免費註冊</button></div>
+    <button class="lp-burger" aria-label="開啟選單" onclick="lpToggle()">${ICON.menu}</button>
+  </div></header>
+  <main>
+  <section class="lp-hero"><div class="lp-w lp-herogrid">
+    <div class="lp-copy rv">
+      <span class="lp-pill">教學影片 AI 問答平台</span>
+      <h1>看影片時卡住了？<br><em>問一句，直接跳到答案。</em></h1>
+      <p class="lp-sub">FocusFlow AI 把課程影片變成可以對話的教材。提出問題，立刻取得附上來源與時間點的回答，回到影片的對應位置繼續學習。</p>
+      <div class="lp-actions"><button class="lp-btn solid lg" onclick="lpGo('register')">開始使用</button><button class="lp-btn ghost lg" onclick="lpGo('login')">已有帳號，登入</button></div>
+      <ul class="lp-pts"><li>答案附來源與時間點</li><li>沒有依據就不亂答</li><li>教師免費建立課程</li></ul>
+    </div>
+    <div class="lp-mock rv" aria-label="產品畫面示意">
+      <div class="mk-bar"><i></i><i></i><i></i><span>示意畫面</span></div>
+      <div class="mk-body">
+        <div class="mk-video"><span class="mk-play">${ICON.play}</span><div class="mk-prog"><b></b></div><span class="mk-title">第 7 章　正規化與關聯式模型</span></div>
+        <div class="mk-chat">
+          <div class="mk-u">主鍵和外鍵有什麼不同？</div>
+          <div class="mk-a">主鍵用來唯一識別資料表中的每一列；外鍵則是指向另一張表主鍵的欄位，用來建立兩張表之間的關聯。</div>
+          <div class="mk-src"><span class="mk-t">05:12</span><span>主鍵的功用是唯一識別每一筆紀錄……</span></div>
+          <div class="mk-in"><span>輸入問題，按 Enter 送出</span><b>送出</b></div>
+        </div>
+      </div>
+    </div>
+  </div></section>
+  <section class="lp-sec" id="features"><div class="lp-w">
+    <div class="lp-head rv"><span class="lp-eye">功能特色</span><h2>讓學習更專注，也更有依據</h2><p>從提問、回溯到教學管理，把課程影片變成真正好用的學習工具。</p></div>
+    <div class="lp-cards">${ft.map((f, i) => `<article class="lp-card rv" style="--d:${i * 60}ms"><span class="lp-ic">${ftIcon(f[0])}</span><h3>${f[1]}</h3><p>${f[2]}</p></article>`).join('')}</div>
+  </div></section>
+  <section class="lp-sec alt" id="how"><div class="lp-w">
+    <div class="lp-head rv"><span class="lp-eye">使用流程</span><h2>三個步驟，開始提問</h2></div>
+    <ol class="lp-steps">
+      <li class="rv"><span class="n">1</span><h3>加入課程</h3><p>用 Email 註冊學生帳號，由授課教師加入修課名單。</p></li>
+      <li class="rv" style="--d:80ms"><span class="n">2</span><h3>邊看邊問</h3><p>在影片旁的問答面板輸入問題，AI 依課程內容整理答案。</p></li>
+      <li class="rv" style="--d:160ms"><span class="n">3</span><h3>點擊回溯</h3><p>點選來源片段，影片自動跳到對應時間點，馬上核對。</p></li>
+    </ol>
+  </div></section>
+  <section class="lp-sec" id="faq"><div class="lp-w lp-narrow">
+    <div class="lp-head rv"><span class="lp-eye">常見問題</span><h2>你可能想知道</h2></div>
+    <div class="lp-faq rv">${faq.map((f) => `<details><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('')}</div>
+  </div></section>
+  <section class="lp-band"><div class="lp-w rv"><h2>準備好讓上課更有效率了嗎？</h2><p>建立帳號，馬上體驗用提問取代拖進度條。</p><div class="lp-actions c"><button class="lp-btn accent lg" onclick="lpGo('register')">免費註冊</button><button class="lp-btn light lg" onclick="lpGo('login')">登入</button></div></div></section>
+  </main>
+  <footer class="lp-foot"><div class="lp-w"><span class="brand">${ICON.logo}<span>FocusFlow AI</span></span><span class="mu">© ${new Date().getFullYear()} FocusFlow AI・教學影片 AI 問答與時間點回溯平台</span></div></footer>
+  </div>`;
+}
+function lpGo(m) { S.mode = m; render(); window.scrollTo(0, 0); }
+function lpToggle() { const n = $('#lpnav'); if (n) n.classList.toggle('open'); }
+function lpClose() { const n = $('#lpnav'); if (n) n.classList.remove('open'); }
+let rvObs;
+function afterRender() {
+  if (rvObs) rvObs.disconnect();
+  const els = document.querySelectorAll('.rv'); if (!els.length) return;
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { els.forEach((e) => e.classList.add('in')); return; }
+  rvObs = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); rvObs.unobserve(e.target); } }), { threshold: 0.12 });
+  els.forEach((e) => rvObs.observe(e));
+}
 
 /* ========== 啟動 ========== */
 setInterval(() => { if (S.user && !document.hidden && !S.user.mustChange) refreshUnread(); }, 60000);   // 每分鐘更新未讀數（登入後也有效）
