@@ -120,10 +120,17 @@ function render() {
   show();
 }
 const TITLE = { dash: '總覽', courses: '我的課程', course: '課程內容', tcourses: '課程管理', upload: '上傳影片', tqs: '提問紀錄', profile: '個人資料', adash: '系統總覽', ausers: '使用者', acourses: '課程', avideos: '影片', afeedback: '問題回報', ausage: '使用統計' };
+const PDESC = { courses: '選擇課程，開始邊看邊問', tcourses: '建立課程並管理修課名單', upload: '加入教學影片與逐字稿，建立 AI 可搜尋的索引', tqs: '找出學生常問、卻答不出來的內容', profile: '管理你的帳號資料與密碼', adash: '系統使用狀況一覽', ausers: '建立與管理所有帳號', acourses: '管理全站課程', avideos: '檢查影片處理狀態與索引片段', afeedback: '處理使用者回報的問題', ausage: '查看提問與系統使用紀錄' };
+function pageHead() {
+  if (S.page === 'course') return '';
+  const u = S.user || {}; let t = TITLE[S.page] || '', d = PDESC[S.page] || '';
+  if (S.page === 'dash') { t = `你好，${u.name || ''}`; d = u.role === 'student' ? '這是你的提問紀錄與學習概況' : '掌握課程與學生提問的整體狀況'; }
+  return `<div class="ph"><h1>${esc(t)}</h1>${d ? `<p>${esc(d)}</p>` : ''}</div>`;
+}
 async function show() {
   const rv = ++S.rv, el = $('#page'); if (!el) return;
   $('#ptitle').textContent = TITLE[S.page] || '';
-  try { const html = await PAGES[S.page](); if (rv === S.rv && $('#page')) $('#page').innerHTML = html; }
+  try { const html = await PAGES[S.page](); if (rv === S.rv && $('#page')) $('#page').innerHTML = pageHead() + html; }
   catch (e) { if (rv === S.rv && $('#page')) $('#page').innerHTML = `<div class="card er">${esc(msg(e))}　<button onclick="show()">重試</button></div>`; }
 }
 
@@ -151,11 +158,11 @@ function sendAnn() { act(async () => { const r = await api('/admin/announcements
 const PAGES = {};
 PAGES.profile = async () => {
   const u = S.user;
-  return `${u.mustChange ? '<div class="card wa">為了帳號安全，請先設定新密碼才能繼續使用。</div>' : ''}
+  return `<div class="narrow">${u.mustChange ? '<div class="card wa">為了帳號安全，請先設定新密碼才能繼續使用。</div>' : ''}
   <div class="card"><h2>個人資料</h2><div class="row">${avatarHtml(true)}<div><button onclick="document.getElementById('avf').click()">上傳頭像</button><input type="file" id="avf" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadAvatar(this)"><div class="mu">JPEG、PNG、WebP，1 MB 以內，僅本人可見</div></div></div>
   <label>姓名</label><input type="text" id="pn" value="${esc(u.name)}" maxlength="50"><label>Email（變更 Email 須輸入目前密碼）</label><input type="email" id="pe" value="${esc(u.email)}"><label>目前密碼（僅變更 Email 時需要）</label><input type="password" id="pcp"><div class="row"><button class="p" onclick="saveProfile()">儲存</button></div></div>
   <div class="card"><h2>變更密碼</h2><label>目前密碼</label><input type="password" id="op"><label>新密碼（至少 8 碼，含英文與數字）</label><input type="password" id="np"><label>再輸入一次新密碼</label><input type="password" id="np2"><div class="row"><button class="p" onclick="changePw()">變更密碼</button></div></div>
-  <div class="row"><button onclick="logout()">登出</button></div>`;
+  <div class="row"><button onclick="logout()">登出</button></div></div>`;
 };
 function saveProfile() { act(async () => { const b = { name: val('pn') }; if (val('pe').trim().toLowerCase() !== S.user.email) { b.email = val('pe'); b.currentPassword = val('pcp'); } const r = await api('/auth/me', 'PATCH', b); S.user = { ...S.user, ...r.user }; toast('已儲存'); render(); }); }
 function changePw() { act(async () => { if (val('np') !== val('np2')) throw '兩次輸入的新密碼不一致'; const r = await api('/auth/change-password', 'POST', { oldPassword: val('op'), newPassword: val('np') }); S.token = r.token; ls.set('ff_token', S.token); const was = S.user.mustChange; S.user = r.user; toast('密碼已更新'); if (was) { S.page = NAV[S.user.role][0][0]; refreshUnread(); } render(); }); }
@@ -184,7 +191,7 @@ PAGES.dash = async () => {
   const d = await api('/dashboard');
   if (S.user.role === 'student') {
     return `<div class="grid">${stat('本週提問次數', d.weekQuestions, '最近 7 天的提問數（網頁與 LINE 合併）')}${stat('累計提問次數', d.totalQuestions)}${stat('回答命中率', d.hitRate + '%', '有依據回答的提問佔全部提問的比例')}</div>
-    <div class="card"><h2>最近提問</h2>${d.recent.length ? d.recent.map((q) => `<div class="row"><span class="sp">${esc(q.question)}<div class="mu">${esc(q.courseName)}・${fdt(q.createdAt)}</div></span><span class="b ${q.status === 'answered' ? 'ok' : 'wa'}">${QST[q.status]}</span></div>`).join('') : '<div class="mu">還沒有提問紀錄，到「我的課程」問問看吧。</div>'}</div>
+    <div class="card"><h2>最近提問</h2>${d.recent.length ? d.recent.map((q) => `<div class="row li"><span class="sp">${esc(q.question)}<div class="mu">${esc(q.courseName)}・${fdt(q.createdAt)}</div></span><span class="b ${q.status === 'answered' ? 'ok' : 'wa'}">${QST[q.status]}</span></div>`).join('') : '<div class="empty"><b>還沒有提問紀錄</b><p>到「我的課程」選一門課，問問看吧。</p><button class="p" onclick="go(\'courses\')">前往我的課程</button></div>'}</div>
     <div class="card mu">若課程清單是空的，請聯絡授課教師確認修課名單，且課程需已發布。</div>`;
   }
   return `<div class="grid">${stat('授課課程', `${d.courses}<span class="mu" style="font-size:13px">（已發布 ${d.published}）</span>`)}${stat('影片總數', d.videos)}${stat('修課人次', d.students)}${stat('近 7 天學生提問', d.weekQuestions)}</div>
@@ -192,7 +199,7 @@ PAGES.dash = async () => {
 };
 PAGES.courses = async () => {
   const cs = await api('/courses');
-  return cs.length ? cs.map((c) => `<div class="card"><div class="row"><div class="sp"><b>${esc(c.name)}</b><div class="mu">${esc(c.description || '')}</div></div><button class="p" onclick="openCourse('${c._id}')">進入課程</button></div></div>`).join('') : '<div class="card">目前沒有可用的課程。請聯絡授課教師確認修課名單，且課程需已發布。</div>';
+  return cs.length ? `<div class="cgrid">${cs.map((c) => `<article class="card ccard"><div class="cic">${ICON.play}</div><h2>${esc(c.name)}</h2><p class="mu">${esc(c.description || '尚無課程說明')}</p><button class="p" onclick="openCourse('${c._id}')">進入課程</button></article>`).join('')}</div>` : '<div class="card empty"><b>目前沒有可用的課程</b><p>請聯絡授課教師確認修課名單，且課程需已發布。</p></div>';
 };
 function openCourse(id) { act(async () => {
   const cs = await api('/courses'), c = cs.find((x) => x._id === id); if (!c) throw 'NO_ACCESS';
@@ -284,7 +291,7 @@ PAGES.upload = async () => {
   <div class="card"><h2>加入影片</h2><label>影片標題</label><input type="text" id="vt"><label>YouTube 連結（選填，學生可由來源片段跳到對應時間）</label><input type="text" id="vu">
    <label>逐字稿（必須含時間碼）：可直接貼 YouTube 轉錄稿、SRT／VTT 字幕，或每行「mm:ss 內容」</label><textarea id="vr"></textarea><div class="row"><button class="p" onclick="addVideo()">加入並處理</button></div></div>
   <div class="card"><div class="row" style="margin-top:0"><h2 class="sp" style="margin:0">影片與處理狀態</h2><button onclick="reindex()">重新建立索引</button><button onclick="clearFaq()">清除常見問題快取</button></div><div class="mu">更換 AI 設定後，按「重新建立索引」讓既有影片改用新設定。</div>
-   ${vs.map((v) => `<div class="row"><b>${esc(v.title)}</b><span class="b ${v.status === 'completed' ? 'ok' : v.status === 'failed' ? 'er' : 'wa'}">${VST[v.status]}</span>${v.error ? `<span class="mu er">${esc(msg(v.error))}</span>` : ''}<span class="sp"></span>${v.status === 'failed' ? `<button onclick="vact('/videos/${v._id}/retry','POST')">重試</button>` : ''}<button class="d" onclick="delVideo('${v._id}')">刪除</button></div>`).join('') || '<div class="mu">尚無影片</div>'}</div>`;
+   ${vs.map((v) => `<div class="row li"><b>${esc(v.title)}</b><span class="b ${v.status === 'completed' ? 'ok' : v.status === 'failed' ? 'er' : 'wa'}">${VST[v.status]}</span>${v.error ? `<span class="mu er">${esc(msg(v.error))}</span>` : ''}<span class="sp"></span>${v.status === 'failed' ? `<button onclick="vact('/videos/${v._id}/retry','POST')">重試</button>` : ''}<button class="d" onclick="delVideo('${v._id}')">刪除</button></div>`).join('') || '<div class="empty"><b>尚無影片</b><p>在上方貼上標題與逐字稿，按「加入並處理」。</p></div>'}</div>`;
 };
 function addVideo() { act(async () => { await api(`/courses/${S.params.cid}/videos`, 'POST', { title: val('vt').trim(), youtubeUrl: val('vu').trim() || undefined, transcript: val('vr') }); toast('已加入，系統處理中'); show(); }); }
 function vact(p, m) { act(async () => { await api(p, m); show(); }); }
@@ -304,7 +311,7 @@ PAGES.adash = async () => {
   const s = await api('/admin/stats');
   return `<div class="grid">${stat('使用者總數', s.users, `學生 ${s.students}・教師 ${s.teachers}・管理員 ${s.admins}`)}${stat('課程', s.courses)}${stat('影片總數', s.videos)}${stat('可供 AI 搜尋的片段', s.segments)}${stat('累計提問', s.questions, `資料不足 ${s.refused}・一般回答 ${s.general}`)}${stat('待處理的問題回報', s.openFeedback)}</div>
   <div class="card"><h2>使用者分布</h2>${[['學生', s.students], ['教師', s.teachers], ['管理員', s.admins]].map(([n, v]) => `<div class="row"><span style="width:56px">${n}</span><div class="bar sp"><i style="width:${s.users ? Math.round((v / s.users) * 100) : 0}%"></i></div><span>${v}</span></div>`).join('')}<button onclick="go('ausers')">管理使用者</button></div>
-  <div class="card"><h2>系統服務</h2>${Object.entries(SVC).map(([k, n]) => `<div class="row"><span class="sp">${n}</span><span class="b ${s.services[k] === 'ok' ? 'ok' : 'wa'}">${s.services[k] === 'ok' ? '正常' : s.services[k] === undefined ? '未實作' : '尚未設定'}</span></div>`).join('')}<div class="mu">「尚未設定」代表 .env 裡還沒填入該服務的金鑰或密鑰；LINE Bot 與 YouTube 自動上傳尚未包含在此版本。</div></div>`;
+  <div class="card"><h2>系統服務</h2>${Object.entries(SVC).map(([k, n]) => `<div class="row li"><span class="sp">${n}</span><span class="b ${s.services[k] === 'ok' ? 'ok' : 'wa'}">${s.services[k] === 'ok' ? '正常' : s.services[k] === undefined ? '未實作' : '尚未設定'}</span></div>`).join('')}<div class="mu">「尚未設定」代表 .env 裡還沒填入該服務的金鑰或密鑰；LINE Bot 與 YouTube 自動上傳尚未包含在此版本。</div></div>`;
 };
 PAGES.ausers = async () => {
   const p = S.params, us = D.users = await api(`/admin/users?q=${encodeURIComponent(p.q || '')}&role=${p.role || ''}`);
