@@ -104,9 +104,9 @@ async function start() {
   if (ADMIN_PATH && S.user.role !== 'admin') { toast('此入口僅供管理員使用', true); logout(); return; }
   if (!ADMIN_PATH && S.user.role === 'admin') { location.replace('/admin'); return; }
   await loadAvatar(); refreshUnread();
-  S.page = S.user.mustChange ? 'profile' : NAV[S.user.role][0][0]; S.params = {}; render();
+  S.enter = true; S.page = S.user.mustChange ? 'profile' : NAV[S.user.role][0][0]; S.params = {}; render();
 }
-function go(page, params) { S.page = page; S.params = params || {}; closeModal(); if (S.notif) S.notif.open = false; render(); }
+function go(page, params) { S.enter = true; S.page = page; S.params = params || {}; closeModal(); if (S.notif) S.notif.open = false; render(); }
 function render() {
   if (!S.user) { $('#root').innerHTML = authView(); afterRender(); return; }
   const u = S.user, locked = u.mustChange, nav = (NAV[u.role] || []);
@@ -115,7 +115,7 @@ function render() {
     <div class="me" onclick="${locked ? '' : "go('profile')"}">${avatarHtml()}<div style="min-width:0"><b>${esc(u.name)}</b><span class="mu">${ROLE[u.role]}</span></div></div>
     <button style="margin-top:6px" onclick="logout()">登出</button></aside>
     <div class="main"><div class="top"><b id="ptitle"></b><div class="row" style="margin:0"><div class="bell"><button onclick="toggleBell()" ${locked ? 'disabled' : ''} aria-label="通知">${ICON.bell}${S.unread ? `<span class="dot">${S.unread > 99 ? '99+' : S.unread}</span>` : ''}</button><div id="panel"></div></div><span onclick="${locked ? '' : "go('profile')"}" style="cursor:pointer">${avatarHtml()}</span></div></div>
-    <div class="page" id="page">載入中…</div></div></div>`;
+    <div class="page" id="page"><div class="sk"><i style="width:38%;height:28px"></i><i></i><i></i><i style="width:70%"></i></div></div></div></div>`;
   if (S.notif && S.notif.open) drawPanel();
   show();
 }
@@ -130,7 +130,7 @@ function pageHead() {
 async function show() {
   const rv = ++S.rv, el = $('#page'); if (!el) return;
   $('#ptitle').textContent = TITLE[S.page] || '';
-  try { const html = await PAGES[S.page](); if (rv === S.rv && $('#page')) $('#page').innerHTML = pageHead() + html; }
+  try { const html = await PAGES[S.page](); if (rv === S.rv && $('#page')) { $('#page').innerHTML = pageHead() + html; fxPage(); } }
   catch (e) { if (rv === S.rv && $('#page')) $('#page').innerHTML = `<div class="card er">${esc(msg(e))}　<button onclick="show()">重試</button></div>`; }
 }
 
@@ -387,7 +387,7 @@ function landingView() {
     <button class="lp-burger" aria-label="開啟選單" onclick="lpToggle()">${ICON.menu}</button>
   </div></header>
   <main>
-  <section class="lp-hero"><div class="lp-w lp-herogrid">
+  <section class="lp-hero"><i class="lp-orb o1"></i><i class="lp-orb o2"></i><div class="lp-w lp-herogrid">
     <div class="lp-copy rv">
       <span class="lp-pill">教學影片 AI 問答平台</span>
       <h1>看影片時卡住了？<br><em>問一句，直接跳到答案。</em></h1>
@@ -395,7 +395,7 @@ function landingView() {
       <div class="lp-actions"><button class="lp-btn solid lg" onclick="lpGo('register')">開始使用</button><button class="lp-btn ghost lg" onclick="lpGo('login')">已有帳號，登入</button></div>
       <ul class="lp-pts"><li>答案附來源與時間點</li><li>沒有依據就不亂答</li><li>教師免費建立課程</li></ul>
     </div>
-    <div class="lp-mock rv" aria-label="產品畫面示意">
+    <div class="lp-tilt rv"><div class="lp-mock" aria-label="產品畫面示意">
       <div class="mk-bar"><i></i><i></i><i></i><span>示意畫面</span></div>
       <div class="mk-body">
         <div class="mk-video"><span class="mk-play">${ICON.play}</span><div class="mk-prog"><b></b></div><span class="mk-title">第 7 章　正規化與關聯式模型</span></div>
@@ -406,7 +406,7 @@ function landingView() {
           <div class="mk-in"><span>輸入問題，按 Enter 送出</span><b>送出</b></div>
         </div>
       </div>
-    </div>
+    </div></div>
   </div></section>
   <section class="lp-sec" id="features"><div class="lp-w">
     <div class="lp-head rv"><span class="lp-eye">功能特色</span><h2>讓學習更專注，也更有依據</h2><p>從提問、回溯到教學管理，把課程影片變成真正好用的學習工具。</p></div>
@@ -440,6 +440,44 @@ function afterRender() {
   rvObs = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); rvObs.unobserve(e.target); } }), { threshold: 0.12 });
   els.forEach((e) => rvObs.observe(e));
 }
+
+
+/* ========== 互動與視覺動態（純前端，不影響功能） ========== */
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fxPage() {
+  const el = $('#page'); if (!el) return;
+  if (S.enter) { S.enter = false; el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
+  if (REDUCE) return;
+  el.querySelectorAll('.stat b').forEach((b) => {   // 數字由 0 滾動到目標值
+    const m = /^(\d+(?:\.\d+)?)(%?)$/.exec(b.textContent.trim()); if (!m) return;
+    const to = parseFloat(m[1]), dec = (m[1].split('.')[1] || '').length, t0 = performance.now(), D = 700;
+    (function tick(t) { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); b.textContent = (to * e).toFixed(dec) + m[2]; if (k < 1) requestAnimationFrame(tick); else b.textContent = m[1] + m[2]; })(t0);
+  });
+}
+(function fxInit() {
+  const bar = document.createElement('div'); bar.id = 'fxbar'; document.body.appendChild(bar);
+  let tk = false;
+  const onScroll = () => { if (tk) return; tk = true; requestAnimationFrame(() => { tk = false;
+    const h = document.documentElement, max = h.scrollHeight - innerHeight, y = scrollY;
+    bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, y / max) : 0) + ')';
+    const n = document.querySelector('.lp-nav'); if (n) n.classList.toggle('sc', y > 8); }); };
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  if (REDUCE) return;
+  let raf = 0, ev;
+  addEventListener('pointermove', (e) => { ev = e; if (raf) return; raf = requestAnimationFrame(() => { raf = 0;
+    const c = ev.target.closest && ev.target.closest('.card,.stat,.lp-card,.ccard');
+    if (c) { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (ev.clientX - r.left) + 'px'); c.style.setProperty('--my', (ev.clientY - r.top) + 'px'); }
+    const w = document.querySelector('.lp-tilt'), hero = document.querySelector('.lp-hero');
+    if (w && hero && hero.contains(ev.target) && innerWidth > 900) { const r = w.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width - .5, y = (ev.clientY - r.top) / r.height - .5;
+      w.style.setProperty('--ry', (x * 6).toFixed(2) + 'deg'); w.style.setProperty('--rx', (-y * 5).toFixed(2) + 'deg'); }
+  }); }, { passive: true });
+  document.addEventListener('pointerleave', () => { const w = document.querySelector('.lp-tilt'); if (w) { w.style.setProperty('--ry', '0deg'); w.style.setProperty('--rx', '0deg'); } });
+  addEventListener('pointerdown', (e) => {   // 按鈕水波紋
+    const b = e.target.closest && e.target.closest('.lp-btn,button.p'); if (!b || b.disabled || b.classList.contains('is-loading')) return;
+    const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2, s = document.createElement('span'); s.className = 'rip';
+    s.style.cssText = 'width:' + d + 'px;height:' + d + 'px;left:' + (e.clientX - r.left - d / 2) + 'px;top:' + (e.clientY - r.top - d / 2) + 'px';
+    b.appendChild(s); setTimeout(() => s.remove(), 650); }, { passive: true });
+})();
 
 /* ========== 啟動 ========== */
 setInterval(() => { if (S.user && !document.hidden && !S.user.mustChange) refreshUnread(); }, 60000);   // 每分鐘更新未讀數（登入後也有效）

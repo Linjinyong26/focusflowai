@@ -339,3 +339,50 @@ button.p.d:hover:not(:disabled){background:#912018;border-color:#912018}
  aside>button{white-space:nowrap;margin:0 0 0 auto;padding:8px 12px;min-height:0}
  .nav button{white-space:nowrap}
  table{min-width:560px}}
+
+/* ===== 互動與視覺質感 ===== */
+#fxbar{position:fixed;left:0;top:0;height:3px;width:100%;transform:scaleX(0);transform-origin:0 50%;background:linear-gradient(90deg,var(--ac),#f8b06a);z-index:200;pointer-events:none;transition:transform .12s linear}
+.lp-nav{transition:box-shadow .25s,background .25s}.lp-nav.sc{box-shadow:0 6px 24px rgba(15,27,46,.10)}
+/* Hero 背景光暈與網點 */
+.lp-hero{position:relative;overflow:hidden;isolation:isolate}
+.lp-hero:before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(var(--bd) 1px,transparent 1.2px);background-size:26px 26px;opacity:.55;-webkit-mask-image:radial-gradient(ellipse at 60% 40%,#000 25%,transparent 72%);mask-image:radial-gradient(ellipse at 60% 40%,#000 25%,transparent 72%)}
+.lp-orb{position:absolute;border-radius:50%;filter:blur(60px);z-index:-1;pointer-events:none;will-change:transform}
+.lp-orb.o1{width:340px;height:340px;right:6%;top:-60px;background:rgba(242,140,56,.28);animation:orb1 14s ease-in-out infinite alternate}
+.lp-orb.o2{width:300px;height:300px;left:-60px;bottom:-80px;background:rgba(30,58,95,.22);animation:orb2 17s ease-in-out infinite alternate}
+@keyframes orb1{to{transform:translate(-50px,40px) scale(1.12)}}@keyframes orb2{to{transform:translate(60px,-30px) scale(1.15)}}
+/* Hero 標題強調線與入場 */
+.lp-copy h1 em{background:linear-gradient(var(--ac),var(--ac)) 0 100%/0 .14em no-repeat;transition:background-size .9s .5s cubic-bezier(.2,.7,.2,1)}
+.lp-copy.in h1 em{background-size:100% .14em}
+.lp-pill{position:relative}.lp-pill:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ac);margin-right:8px;vertical-align:1px;animation:pulse 2s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(242,140,56,.55)}100%{box-shadow:0 0 0 9px rgba(242,140,56,0)}}
+/* 產品示意：3D 傾斜、漂浮、對話依序出現 */
+.lp-tilt{perspective:1100px}
+.lp-tilt .lp-mock{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) rotate(.6deg);transition:transform .25s ease-out;animation:floaty 6s ease-in-out infinite;will-change:transform}
+@keyframes floaty{50%{translate:0 -8px}}
+.mk-chat>*{opacity:0;transform:translateY(8px);animation:mkIn .5s cubic-bezier(.2,.7,.2,1) forwards}
+.mk-chat>:nth-child(1){animation-delay:.7s}.mk-chat>:nth-child(2){animation-delay:1.6s}.mk-chat>:nth-child(3){animation-delay:2.4s}.mk-chat>:nth-child(4){animation-delay:2.9s}
+@keyframes mkIn{to{opacity:1;transform:none}}
+.mk-prog b{animation:prog 7s linear infinite}@keyframes prog{from{width:12%}to{width:92%}}
+.mk-play{animation:pulse 2.4s ease-out infinite;border-radius:50%}
+/* 滑鼠聚光 */
+.card,.stat,.lp-card,.ccard{position:relative}
+.card:after,.lp-card:after,.ccard:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),rgba(242,140,56,.10),transparent 70%)}
+.card:hover:after,.lp-card:hover:after,.ccard:hover:after{opacity:1}
+.stat{background-image:radial-gradient(200px circle at var(--mx,50%) var(--my,50%),rgba(242,140,56,0),rgba(242,140,56,0))}
+.stat:hover{background-image:radial-gradient(200px circle at var(--mx,50%) var(--my,50%),rgba(242,140,56,.10),transparent 70%)}
+.lp-card:hover .lp-ic{transform:translateY(-2px) rotate(-4deg) scale(1.06)}.lp-ic{transition:transform .25s}
+/* 按鈕水波紋 */
+.lp-btn,button.p{position:relative;overflow:hidden}
+.rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.35);transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+.lp-btn.ghost .rip{background:rgba(30,58,95,.15)}
+/* 登入後：換頁淡入、骨架載入 */
+.page.enter>*{animation:pgIn .42s cubic-bezier(.2,.7,.2,1) both}
+.page.enter>:nth-child(2){animation-delay:.05s}.page.enter>:nth-child(3){animation-delay:.1s}.page.enter>:nth-child(4){animation-delay:.15s}.page.enter>:nth-child(n+5){animation-delay:.2s}
+@keyframes pgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.sk{display:grid;gap:14px;padding-top:6px}
+.sk i{display:block;height:84px;border-radius:12px;background:linear-gradient(100deg,var(--soft) 30%,var(--card) 50%,var(--soft) 70%) 0 0/300% 100%;animation:shim 1.3s linear infinite}
+@keyframes shim{to{background-position:-300% 0}}
+.nav button{transition:background .2s,color .2s,transform .2s}.nav button:not(:disabled):hover{transform:translateX(3px)}
+@media (max-width:900px){.lp-tilt .lp-mock{transform:none;animation:none}.lp-orb{opacity:.7}}
+@media (prefers-reduced-motion:reduce){.mk-chat>*{opacity:1;transform:none}.lp-orb,.lp-tilt .lp-mock,.mk-prog b,.mk-play,.lp-pill:before{animation:none!important}.lp-copy h1 em{background-size:100% .14em}.rip{display:none}}
