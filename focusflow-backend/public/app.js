@@ -479,6 +479,27 @@ function fxPage() {
     b.appendChild(s); setTimeout(() => s.remove(), 650); }, { passive: true });
 })();
 
+
+/* ========== 密碼顯示／隱藏（所有密碼欄位自動套用） ========== */
+(function pwToggle() {
+  const EYE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const OFF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19c-6.4 0-10-7-10-7a17.7 17.7 0 0 1 4.1-4.9M9.9 5.2A9.6 9.6 0 0 1 12 5c6.4 0 10 7 10 7a17.8 17.8 0 0 1-2.2 3.2M1 1l22 22"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/></svg>';
+  function enhance() {
+    document.querySelectorAll('input[type="password"]').forEach((inp) => {
+      if (inp.closest('.pwf')) return;
+      const w = document.createElement('span'); w.className = 'pwf' + (inp.classList.contains('sp') ? ' sp' : '');
+      inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pwt'; b.setAttribute('aria-label', '顯示密碼'); b.innerHTML = EYE; b.tabIndex = -1;
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.innerHTML = show ? OFF : EYE; b.setAttribute('aria-label', show ? '隱藏密碼' : '顯示密碼'); inp.focus(); });
+      w.appendChild(b);
+    });
+  }
+  let t = 0;
+  new MutationObserver(() => { if (t) return; t = setTimeout(() => { t = 0; enhance(); }, 0); }).observe(document.body, { childList: true, subtree: true });
+  enhance();
+})();
+
 /* ========== 啟動 ========== */
 setInterval(() => { if (S.user && !document.hidden && !S.user.mustChange) refreshUnread(); }, 60000);   // 每分鐘更新未讀數（登入後也有效）
 (async function boot() {

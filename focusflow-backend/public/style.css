@@ -386,3 +386,9 @@ button.p.d:hover:not(:disabled){background:#912018;border-color:#912018}
 .nav button{transition:background .2s,color .2s,transform .2s}.nav button:not(:disabled):hover{transform:translateX(3px)}
 @media (max-width:900px){.lp-tilt .lp-mock{transform:none;animation:none}.lp-orb{opacity:.7}}
 @media (prefers-reduced-motion:reduce){.mk-chat>*{opacity:1;transform:none}.lp-orb,.lp-tilt .lp-mock,.mk-prog b,.mk-play,.lp-pill:before{animation:none!important}.lp-copy h1 em{background-size:100% .14em}.rip{display:none}}
+
+/* 密碼顯示／隱藏 */
+.pwf{position:relative;display:block}.pwf.sp{flex:1;min-width:0}
+.pwf input{width:100%;padding-right:44px}
+.pwf .pwt{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:var(--mu);display:flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer}
+.pwf .pwt:hover{color:var(--pr);background:var(--soft)}
